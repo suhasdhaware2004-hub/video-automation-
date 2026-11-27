@@ -1,0 +1,29 @@
+[
+  {
+    "type": "text",
+    "output": "out/text-animation.mp4",
+    "lines": ["Make it move.", "Make it loop.", "Make it yours."],
+    "duration": 6
+  },
+  {
+    "type": "motion",
+    "output": "out/motion-graphic.mp4",
+    "title": "YOUR BRAND",
+    "subtitle": "Motion graphics, automated",
+    "duration": 6
+  },
+  {
+    "type": "reel",
+    "input": "assets/clip.mp4",
+    "output": "out/reel.mp4",
+    "start": "00:00:02",
+    "duration": 15,
+    "caption": "Your caption here"
+  },
+  {
+    "type": "slowmo",
+    "input": "assets/clip.mp4",
+    "output": "out/slow-motion.mp4",
+    "factor": 4
+  }
+]
