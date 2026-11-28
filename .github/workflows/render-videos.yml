@@ -2,6 +2,27 @@ name: Render videos
 
 on:
   workflow_dispatch:
+    inputs:
+      type:
+        description: "Kaunsi video banani hai? (batch = jobs.json wali saari)"
+        type: choice
+        options: [text, motion, reel, slowmo, batch]
+        default: text
+      text:
+        description: "text video: lines ko | se alag karo. motion: title. reel: caption (optional)"
+        default: "Make it move. | Make it loop. | Make it yours."
+      subtitle:
+        description: "Sirf motion video ke liye: subtitle (optional)"
+        default: ""
+      clip:
+        description: "Sirf reel / slowmo ke liye: assets folder wali clip ka naam"
+        default: "clip.mp4"
+      duration:
+        description: "Kitne second ki video (text, motion, reel)"
+        default: "6"
+      factor:
+        description: "Sirf slowmo ke liye: kitni guna slow (4 = chaar guna)"
+        default: "4"
   push:
     paths:
       - "jobs.json"
@@ -23,7 +44,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
 
-      - name: Render
+      - name: Render from the form
+        if: github.event_name == 'workflow_dispatch' && inputs.type != 'batch'
+        env:
+          VIDEO_TYPE: ${{ inputs.type }}
+          VIDEO_TEXT: ${{ inputs.text }}
+          VIDEO_SUBTITLE: ${{ inputs.subtitle }}
+          VIDEO_CLIP: ${{ inputs.clip }}
+          VIDEO_DURATION: ${{ inputs.duration }}
+          VIDEO_FACTOR: ${{ inputs.factor }}
+        run: python3 render.py --from-env
+
+      - name: Render everything in jobs.json
+        if: github.event_name != 'workflow_dispatch' || inputs.type == 'batch'
         run: python3 render.py jobs.json
 
       - name: Upload videos
