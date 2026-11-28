@@ -8,6 +8,11 @@ on:
         type: choice
         options: [text, motion, reel, slowmo, batch]
         default: text
+      style:
+        description: "Design (text aur motion ke liye): neon, sunset, ocean, gold, minimal"
+        type: choice
+        options: [neon, sunset, ocean, gold, minimal]
+        default: neon
       text:
         description: "text video: lines ko | se alag karo. motion: title. reel: caption (optional)"
         default: "Make it move. | Make it loop. | Make it yours."
@@ -18,8 +23,8 @@ on:
         description: "Sirf reel / slowmo ke liye: assets folder wali clip ka naam"
         default: "clip.mp4"
       duration:
-        description: "Kitne second ki video (text, motion, reel)"
-        default: "6"
+        description: "Video ki length: 50 = 50 second, 2:30 = 2 min 30 sec. Maximum 30:00 (30 minute)"
+        default: "50"
       factor:
         description: "Sirf slowmo ke liye: kitni guna slow (4 = chaar guna)"
         default: "4"
@@ -35,19 +40,26 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install FFmpeg and fonts
+      - name: Install FFmpeg
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install nicer fonts (optional)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y fonts-montserrat fonts-noto-core
+          fc-cache -f
 
       - name: Render from the form
         if: github.event_name == 'workflow_dispatch' && inputs.type != 'batch'
         env:
           VIDEO_TYPE: ${{ inputs.type }}
+          VIDEO_STYLE: ${{ inputs.style }}
           VIDEO_TEXT: ${{ inputs.text }}
           VIDEO_SUBTITLE: ${{ inputs.subtitle }}
           VIDEO_CLIP: ${{ inputs.clip }}
