@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Render reels, motion graphics, text animations and slow-motion clips with FFmpeg.
 
-Usage: python3 render.py [jobs.json]
+Usage: python3 render.py [jobs.json]   or   python3 render.py --from-env
 
 Each entry in the jobs file has a "type" (reel, slowmo, text, motion) and an "output".
 reel and slowmo also need an "input" video; if it is missing the job is skipped.
 """
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -105,12 +106,51 @@ def slowmo_job(job, tmp):
     run(["ffmpeg", "-y", "-i", job["input"], "-vf", vf, "-an", *ENC, job["output"]])
 
 
+def jobs_from_env():
+    """Build one job from the 'Run workflow' form fields (passed as environment variables)."""
+    env = os.environ.get
+    kind = env("VIDEO_TYPE") or "text"
+    text = (env("VIDEO_TEXT") or "").strip()
+    subtitle = (env("VIDEO_SUBTITLE") or "").strip()
+    clip = "assets/" + (env("VIDEO_CLIP") or "clip.mp4").strip()
+
+    def number(name, default):
+        try:
+            return float(env(name) or default)
+        except ValueError:
+            return default
+
+    duration = number("VIDEO_DURATION", 6)
+    out = f"out/{kind}.mp4"
+
+    if kind == "text":
+        lines = [x.strip() for x in text.split("|") if x.strip()] or ["Your text here"]
+        duration = max(duration, len(lines) * 0.8 + 1.5)  # enough time for every line
+        return [{"type": "text", "output": out, "lines": lines, "duration": duration}]
+    if kind == "motion":
+        return [{"type": "motion", "output": out, "title": text or "YOUR BRAND",
+                 "subtitle": subtitle, "duration": duration}]
+    if kind == "reel":
+        job = {"type": "reel", "input": clip, "output": out, "duration": duration}
+        if text:
+            job["caption"] = text
+        return [job]
+    if kind == "slowmo":
+        return [{"type": "slowmo", "input": clip, "output": out, "factor": number("VIDEO_FACTOR", 4)}]
+    print(f"unknown video type {kind!r}")
+    sys.exit(1)
+
+
 HANDLERS = {"text": text_job, "motion": motion_job, "reel": reel_job, "slowmo": slowmo_job}
 
 
 def main():
-    jobs_file = sys.argv[1] if len(sys.argv) > 1 else "jobs.json"
-    jobs = json.loads(Path(jobs_file).read_text(encoding="utf-8"))
+    args = sys.argv[1:]
+    if "--from-env" in args:
+        jobs = jobs_from_env()
+    else:
+        jobs_file = args[0] if args else "jobs.json"
+        jobs = json.loads(Path(jobs_file).read_text(encoding="utf-8"))
     failed = 0
 
     with tempfile.TemporaryDirectory() as root:
